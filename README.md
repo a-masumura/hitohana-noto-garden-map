@@ -1,5 +1,9 @@
 # 一人一花 in 能登半島 ガーデンマップ
 
+「一人一花 in 能登半島」のガーデンの位置を示す3D地図です。公式サイト（https://hitori-hitohana-noto.com/ ）に埋め込んで使います。
+
+- 地図：https://a-masumura.github.io/hitohana-noto-garden-map/
+
 公式サイト（WordPress）にiframeで埋め込むガーデン位置マップです。
 
 ## ファイル
@@ -94,3 +98,33 @@ git push
 
 push すると数分で GitHub Pages の地図に反映されます。
 スタッフ用マイマップの KMZ は `.gitignore` でリポジトリに入らないようにしています（駐車場・候補地などを含むため）。
+
+## ライセンス・クレジット
+
+### ソースコード
+
+`index.html` と `tools/` のソースコードは [MIT License](LICENSE) です。
+
+### ガーデンの情報・写真
+
+`gardens.geojson` に収録したガーデンの名称・紹介文・記事リンク、および `images/` の写真は、
+一人一花 in 能登半島 実行委員会の公式サイト（https://hitori-hitohana-noto.com/ ）の内容を元にしています。
+著作権は実行委員会および各撮影者にあり、MIT License の対象外です。
+地図の表示以外の目的で利用する場合は、実行委員会にお問い合わせください。
+
+### 地図データ・ライブラリ
+
+地図の表示には次のデータとライブラリを使っています。地図上の帰属表示（右下）は消さないでください。
+
+| 名称 | 用途 | ライセンス |
+|---|---|---|
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | 背景地図・建物の形と高さ | © OpenStreetMap contributors, ODbL |
+| [OpenMapTiles](https://openmaptiles.org/) | ベクトルタイルのスキーマ・スタイル | © OpenMapTiles, CC-BY 4.0 / BSD-3-Clause |
+| [OpenFreeMap](https://openfreemap.org/) | タイル配信（positron スタイル） | 無料・APIキー不要 |
+| [MapLibre GL JS](https://maplibre.org/) | 地図の描画 | BSD-3-Clause |
+| [Google マップ](https://www.google.com/maps) | ポップアップの「ルート案内」リンク先のみ | — |
+
+## お問い合わせ
+
+- ガーデン・活動について：一人一花 in 能登半島 実行委員会（https://hitori-hitohana-noto.com/ ）
+- 地図の仕組みについて：益邑明伸（工学院大学 建築学部 まちづくり学科 益邑研究室、https://masumura-lab.jp/ ）
