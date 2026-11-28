@@ -2,8 +2,10 @@
 """スタッフ用GoogleマイマップのKMZと公式サイトの「ガーデンのご紹介」記事から、
 公開用のガーデンマップデータ（GeoJSON）を作る。
 
-使い方（hitohana-map フォルダで実行）:
-    python3 tools/kmz_to_geojson.py 書き出したファイル.kmz
+使い方（リポジトリのフォルダで実行）:
+    python3 tools/kmz_to_geojson.py 書き出したファイル.kmz   … 位置もKMZから作り直す
+    python3 tools/kmz_to_geojson.py                          … 位置は今の gardens.geojson のまま、
+                                                               公式サイトの情報と写真だけ更新する
 
     出力: gardens.geojson（位置・名称・紹介文・写真・記事リンク）
           images/garden-NN.jpg など（記事のアイキャッチ画像をダウンロードしたもの）
@@ -53,7 +55,7 @@ def opened_year(no: int) -> int:
 
 
 NO_RE = re.compile(r"第\s*(\d+)\s*号")
-UA = {"User-Agent": "hitohana-map-builder/1.0"}
+UA = {"User-Agent": "Mozilla/5.0 (compatible; hitohana-map-builder/1.0; +https://github.com/a-masumura/hitohana-noto-garden-map)"}
 
 
 # ---------- KMZ ----------
@@ -85,6 +87,17 @@ def read_kmz(path: str) -> list[dict]:
         seen.add(no)
         gardens.append({"no": no, "area": clean_area(m.group(2)), "lon": lon, "lat": lat})
     return sorted(gardens, key=lambda g: g["no"])
+
+
+def read_geojson(path: Path) -> list[dict]:
+    """既存の gardens.geojson から位置と地区名を読む（KMZを使わずに公式サイトの情報だけ更新するとき）。"""
+    gj = json.loads(path.read_text(encoding="utf-8"))
+    out = []
+    for f in gj["features"]:
+        p = f["properties"]
+        lon, lat = f["geometry"]["coordinates"][:2]
+        out.append({"no": int(p["no"]), "area": p.get("area", ""), "lon": lon, "lat": lat})
+    return sorted(out, key=lambda g: g["no"])
 
 
 # ---------- WordPress ----------
@@ -165,7 +178,7 @@ def warn(msg: str) -> None:
 # ---------- main ----------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("kmz")
+    ap.add_argument("kmz", nargs="?", help="マイマップから書き出したKMZ（省略すると今の gardens.geojson の位置を使う）")
     ap.add_argument("--out", default="gardens.geojson")
     ap.add_argument("--no-wp", action="store_true")
     ap.add_argument("--no-images", action="store_true")
@@ -173,13 +186,15 @@ def main() -> None:
     ap.add_argument("--category", type=int, default=8)
     a = ap.parse_args()
 
-    gardens = read_kmz(a.kmz)
     out_path = Path(a.out)
+    gardens = read_kmz(a.kmz) if a.kmz else read_geojson(out_path)
 
     wp = {}
     if not a.no_wp:
         wp = fetch_wp(a.wp_base.rstrip("/"), a.category)
         print(f"公式サイトから{len(wp)}件の記事を取得しました")
+        if not wp:
+            sys.exit("エラー: 公式サイトから記事を1件も取得できませんでした。gardens.geojson は更新しません")
         for no in sorted(set(wp) - {g['no'] for g in gardens}):
             warn(f"第{no}号の記事はありますが、KMZに地点がありません（地図には載りません）")
 
