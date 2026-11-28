@@ -1,0 +1,10 @@
+# スタッフ用マイマップの書き出し（駐車場・候補地などを含むため公開しない）
+*.kmz
+*.kml
+
+# OS・エディタ
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.vscode/

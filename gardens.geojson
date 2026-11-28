@@ -1,0 +1,485 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.96049,
+     37.0481497
+    ]
+   },
+   "properties": {
+    "no": 1,
+    "name": "",
+    "area": "魚町",
+    "municipality": "七尾市",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.9636596,
+     37.0464941
+    ]
+   },
+   "properties": {
+    "no": 2,
+    "name": "",
+    "area": "一本杉",
+    "municipality": "七尾市",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.7689527,
+     37.2889069
+    ]
+   },
+   "properties": {
+    "no": 3,
+    "name": "",
+    "area": "門前",
+    "municipality": "輪島市",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.2635099,
+     37.4358956
+    ]
+   },
+   "properties": {
+    "no": 4,
+    "name": "",
+    "area": "珠洲",
+    "municipality": "珠洲市",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.0253471,
+     37.2065957
+    ]
+   },
+   "properties": {
+    "no": 5,
+    "name": "",
+    "area": "甲",
+    "municipality": "穴水町",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.85916,
+     37.2479945
+    ]
+   },
+   "properties": {
+    "no": 6,
+    "name": "",
+    "area": "下唐川",
+    "municipality": "穴水町",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.2632122,
+     37.4365011
+    ]
+   },
+   "properties": {
+    "no": 7,
+    "name": "",
+    "area": "珠洲",
+    "municipality": "珠洲市",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.7306757,
+     37.1371322
+    ]
+   },
+   "properties": {
+    "no": 8,
+    "name": "",
+    "area": "富来",
+    "municipality": "志賀町",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.769801,
+     37.0988167
+    ]
+   },
+   "properties": {
+    "no": 9,
+    "name": "",
+    "area": "熊野",
+    "municipality": "志賀町",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.8981255,
+     37.3974044
+    ]
+   },
+   "properties": {
+    "no": 10,
+    "name": "",
+    "area": "鳳至町",
+    "municipality": "輪島市",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.151433,
+     37.3079585
+    ]
+   },
+   "properties": {
+    "no": 11,
+    "name": "",
+    "area": "能登町宇出津",
+    "municipality": "能登町",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.9968925,
+     37.1232541
+    ]
+   },
+   "properties": {
+    "no": 12,
+    "name": "",
+    "area": "能登島",
+    "municipality": "七尾市",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.9333926,
+     37.0765072
+    ]
+   },
+   "properties": {
+    "no": 13,
+    "name": "",
+    "area": "石崎",
+    "municipality": "七尾市",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.9847994,
+     36.8643599
+    ]
+   },
+   "properties": {
+    "no": 14,
+    "name": "",
+    "area": "氷見",
+    "municipality": "氷見市",
+    "year": 2025,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.9342986,
+     37.0755714
+    ]
+   },
+   "properties": {
+    "no": 15,
+    "name": "",
+    "area": "石崎",
+    "municipality": "七尾市",
+    "year": 2026,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.8747638,
+     37.1475013
+    ]
+   },
+   "properties": {
+    "no": 16,
+    "name": "",
+    "area": "七尾中島",
+    "municipality": "七尾市",
+    "year": 2026,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.0497377,
+     36.9768014
+    ]
+   },
+   "properties": {
+    "no": 17,
+    "name": "",
+    "area": "東浜町",
+    "municipality": "七尾市",
+    "year": 2026,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.9835857,
+     36.8670996
+    ]
+   },
+   "properties": {
+    "no": 18,
+    "name": "",
+    "area": "氷見",
+    "municipality": "氷見市",
+    "year": 2026,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.2419288,
+     37.4039319
+    ]
+   },
+   "properties": {
+    "no": 19,
+    "name": "",
+    "area": "珠洲鵜飼地区",
+    "municipality": "珠洲市",
+    "year": 2026,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     137.089192,
+     37.4231832
+    ]
+   },
+   "properties": {
+    "no": 20,
+    "name": "",
+    "area": "町野",
+    "municipality": "輪島市",
+    "year": 2026,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.7689795,
+     37.2889538
+    ]
+   },
+   "properties": {
+    "no": 21,
+    "name": "",
+    "area": "門前",
+    "municipality": "輪島市",
+    "year": 2026,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.8591087,
+     37.2478131
+    ]
+   },
+   "properties": {
+    "no": 22,
+    "name": "",
+    "area": "下唐川",
+    "municipality": "穴水町",
+    "year": 2026,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.8997638,
+     37.317727
+    ]
+   },
+   "properties": {
+    "no": 23,
+    "name": "",
+    "area": "三井",
+    "municipality": "輪島市",
+    "year": 2026,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     136.8894823,
+     37.0605295
+    ]
+   },
+   "properties": {
+    "no": 24,
+    "name": "",
+    "area": "田鶴浜",
+    "municipality": "七尾市",
+    "year": 2026,
+    "text": "",
+    "image": "",
+    "link": ""
+   }
+  }
+ ]
+}

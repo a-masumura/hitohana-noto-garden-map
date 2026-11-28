@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ガーデンマップ｜一人一花 in 能登半島</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+  :root {
+    --c2025: #4f8a3b;   /* 2025年開設 */
+    --c2026: #d2557a;   /* 2026年開設 */
+    --ink: #2f2a26;
+    --muted: #7a716a;
+    --line: #e7e0d8;
+    --bg: #fffdf9;
+    --panel-w: 290px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+    color: var(--ink); background: var(--bg); font-size: 14px;
+  }
+  #app { display: flex; height: 100%; }
+  #mapwrap { flex: 1; position: relative; height: 100%; }
+  #map { position: absolute; inset: 0; background: #eef0ea; }
+
+  /* ---- 一覧パネル ---- */
+  #panel {
+    width: var(--panel-w); height: 100%; overflow-y: auto;
+    border-right: 1px solid var(--line); background: var(--bg);
+  }
+  #panel header {
+    position: sticky; top: 0; z-index: 2; background: var(--bg);
+    padding: 14px 16px 10px; border-bottom: 1px solid var(--line);
+  }
+  #panel h1 { font-size: 15px; margin: 0 0 6px; letter-spacing: .04em; }
+  .count { color: var(--muted); font-size: 12px; }
+  .legend { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .legend span::before {
+    content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+    margin-right: 5px; vertical-align: -1px; background: var(--dot);
+  }
+  .group h2 {
+    font-size: 12px; font-weight: 600; color: var(--muted); margin: 0;
+    padding: 12px 16px 4px; letter-spacing: .08em;
+  }
+  .group ul { list-style: none; margin: 0; padding: 0 8px 4px; }
+  .group button {
+    all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: 10px; align-items: center;
+    width: 100%; padding: 7px 8px; border-radius: 8px; line-height: 1.35;
+  }
+  .group button:hover, .group button:focus-visible { background: #f4eee6; }
+  .group button:focus-visible { outline: 2px solid var(--c2026); }
+  .group button.current { background: #f4eee6; }
+  .num {
+    flex: none; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700;
+    display: grid; place-items: center; background: var(--c);
+  }
+  .gname { font-size: 13.5px; }
+  .garea { display: block; font-size: 11.5px; color: var(--muted); }
+
+  /* ---- マーカー（地面に刺さったピン） ---- */
+  .pin { cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+  .pin .head {
+    width: 30px; height: 30px; border-radius: 50%; background: var(--c); color: #fff;
+    border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35);
+    display: grid; place-items: center; font: 700 12px/1 system-ui, sans-serif;
+    transition: transform .15s;
+  }
+  .pin .stem { width: 2px; height: 14px; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,.4); }
+  .pin .foot { width: 8px; height: 4px; border-radius: 50%; background: rgba(0,0,0,.35); }
+  .pin:hover .head, .pin.active .head { transform: scale(1.18); }
+  .pin.active .head { box-shadow: 0 0 0 4px rgba(255,255,255,.75), 0 2px 8px rgba(0,0,0,.4); }
+
+  /* ---- ポップアップ ---- */
+  .maplibregl-popup-content { border-radius: 12px; padding: 0; overflow: hidden; width: 260px; }
+  .maplibregl-popup-close-button {
+    font-size: 18px; width: 28px; height: 28px; right: 4px; top: 4px; border-radius: 50%;
+    background: rgba(255,255,255,.85); color: var(--ink); z-index: 1;
+  }
+  .pop img { display: block; width: 100%; height: 160px; object-fit: cover; background: #eee; }
+  .pop .body { padding: 10px 14px 12px; }
+  .pop .meta { font-size: 11.5px; color: var(--muted); }
+  .pop h3 { font-size: 15px; margin: 2px 0 6px; line-height: 1.4; }
+  .pop p {
+    margin: 0 0 8px; font-size: 12.5px; line-height: 1.65;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .pop .links { display: flex; gap: 12px; font-size: 12.5px; }
+  .pop a { color: #b23d61; font-weight: 600; text-decoration: none; }
+  .pop a:hover { text-decoration: underline; }
+  .pop a.sub { color: var(--muted); font-weight: 400; }
+
+  /* ---- 地図上のボタン ---- */
+  .mapbtns { position: absolute; z-index: 2; top: 10px; left: 10px; display: flex; gap: 6px; }
+  .mapbtns button {
+    border: 0; border-radius: 6px; padding: 7px 11px; background: #fff; color: var(--ink);
+    font: 600 12.5px/1 inherit; font-family: inherit; cursor: pointer; box-shadow: 0 0 0 2px rgba(0,0,0,.1);
+  }
+  .mapbtns button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  #toggle {
+    display: none; position: absolute; z-index: 3; left: 50%; bottom: 28px; transform: translateX(-50%);
+    border: 0; border-radius: 999px; padding: 10px 20px; font: 600 13px/1 inherit; font-family: inherit;
+    background: var(--ink); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.3); cursor: pointer;
+  }
+
+  @media (max-width: 720px) {
+    #app { display: block; position: relative; }
+    #mapwrap { height: 100%; }
+    #panel {
+      position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; width: auto; height: 62%;
+      border-right: 0; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0;
+      box-shadow: 0 -4px 16px rgba(0,0,0,.15); transform: translateY(105%); transition: transform .25s;
+    }
+    #app.list-open #panel { transform: none; }
+    #toggle { display: block; }
+    #app.list-open #toggle { bottom: calc(62% + 12px); z-index: 6; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel" aria-label="ガーデン一覧">
+    <header>
+      <h1>ガーデン一覧</h1>
+      <div class="count" id="count"></div>
+      <div class="legend">
+        <span style="--dot: var(--c2025)">2025年開設</span>
+        <span style="--dot: var(--c2026)">2026年開設</span>
+      </div>
+    </header>
+    <div id="list"></div>
+  </aside>
+  <div id="mapwrap">
+    <div id="map" role="region" aria-label="ガーデンの位置を示す3D地図"></div>
+    <div class="mapbtns">
+      <button id="btn3d" type="button" aria-pressed="true">3D</button>
+      <button id="btnAll" type="button">全体を表示</button>
+    </div>
+    <button id="toggle" type="button" aria-controls="panel" aria-expanded="false">一覧を見る</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+/* ===== 設定 ===== */
+const CONFIG = {
+  geojson: "gardens.geojson",          // 位置・名称・紹介文・写真・記事リンク
+  muniOrder: ["七尾市", "輪島市", "珠洲市", "穴水町", "志賀町", "能登町", "氷見市"],
+  nearMeters: 120,                     // これより近いピンは少しずらして両方見えるようにする
+  focusZoom: 17.2,                     // ガーデンを選んだときのズーム
+  pitch3d: 60,                         // 3Dのときの傾き
+  // 背景地図：OpenFreeMap（OpenStreetMapのデータ、APIキー不要）
+  style: "https://tiles.openfreemap.org/styles/positron",
+  buildingSource: "openmaptiles",      // 上のスタイル内の、建物を含むベクトルタイルのソース名
+  defaultHeight: 6,                    // OSMに高さ・階数が登録されていない建物の高さ（m）
+};
+
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const color = y => css(y >= 2026 ? "--c2026" : "--c2025");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ===== 地図 ===== */
+const map = new maplibregl.Map({
+  container: "map",
+  style: CONFIG.style,
+  cooperativeGestures: true,           // ページのスクロールを邪魔しない（2本指／Ctrl＋ホイールで操作）
+  maxPitch: 75,
+  minZoom: 7,
+  locale: {
+    "CooperativeGesturesHandler.WindowsHelpText": "Ctrl＋スクロールで地図を拡大・縮小",
+    "CooperativeGesturesHandler.MacHelpText": "⌘＋スクロールで地図を拡大・縮小",
+    "CooperativeGesturesHandler.MobileHelpText": "2本指で地図を動かせます",
+  },
+});
+
+map.on("style.load", () => {
+  const layers = map.getStyle().layers;
+
+  // 地名・道路名を日本語表記に（「Nanao／七尾」の2段表示をやめる）
+  const ja = ["coalesce", ["get", "name:ja"], ["get", "name"]];
+  layers.filter(l => l.type === "symbol").forEach(l => {
+    const tf = map.getLayoutProperty(l.id, "text-field");
+    if (tf && JSON.stringify(tf).includes('"name')) map.setLayoutProperty(l.id, "text-field", ja);
+  });
+
+  // 豆腐モデル：OSMの建物を立ち上げる。高さが登録されていない建物は CONFIG.defaultHeight
+  const firstSymbol = layers.find(l => l.type === "symbol")?.id;
+  map.addLayer({
+    id: "tofu", type: "fill-extrusion", source: CONFIG.buildingSource, "source-layer": "building",
+    minzoom: 14.5,
+    filter: ["!=", ["get", "hide_3d"], true],
+    paint: {
+      "fill-extrusion-color": "#f3efe8",
+      "fill-extrusion-height": ["coalesce", ["get", "render_height"], CONFIG.defaultHeight],
+      "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+      "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 14.5, 0, 15.2, 0.92],
+      "fill-extrusion-vertical-gradient": true,
+    },
+  }, firstSymbol);
+  map.setLight({ anchor: "map", position: [1.4, 210, 35], intensity: 0.35 });
+});
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+
+const markers = new Map();   // no -> { marker, el }
+let gardens = [], bounds, active = null;
+
+/* 近接するピンに画面上のずらし量を割り当てる */
+function spreadOffsets(list) {
+  const off = new Map(), done = new Set();
+  const dist = (a, b) => new maplibregl.LngLat(a.lon, a.lat).distanceTo(new maplibregl.LngLat(b.lon, b.lat));
+  list.forEach(a => {
+    if (done.has(a.no)) return;
+    const grp = list.filter(b => !done.has(b.no) && dist(a, b) < CONFIG.nearMeters);
+    grp.forEach((g, i) => { done.add(g.no); off.set(g.no, (i - (grp.length - 1) / 2) * 28); });
+  });
+  return off;
+}
+
+function popupHtml(g) {
+  const title = g.name || `${g.area}のガーデン`;
+  const route = `https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lon}`;
+  return `<div class="pop">
+    ${g.image ? `<img src="${esc(g.image)}" alt="${esc(title)}" loading="lazy">` : ""}
+    <div class="body">
+      <div class="meta">第${g.no}号 ・ ${esc(g.municipality)}</div>
+      <h3>${esc(title)}</h3>
+      ${g.text ? `<p>${esc(g.text)}</p>` : ""}
+      <div class="links">
+        ${g.link ? `<a href="${esc(g.link)}" target="_top">詳しく見る →</a>` : ""}
+        <a class="sub" href="${route}" target="_blank" rel="noopener">ルート案内</a>
+      </div>
+    </div></div>`;
+}
+
+function setActive(no) {
+  if (active != null) markers.get(active)?.el.classList.remove("active");
+  document.querySelectorAll("#list button.current").forEach(b => b.classList.remove("current"));
+  active = no;
+  if (no == null) return;
+  markers.get(no)?.el.classList.add("active");
+  document.querySelector(`#list button[data-no="${no}"]`)?.classList.add("current");
+}
+
+function focusGarden(no) {
+  const m = markers.get(no);
+  if (!m) return;
+  closeList();
+  is3d = true; syncBtn();
+  map.flyTo({
+    center: m.marker.getLngLat(), zoom: CONFIG.focusZoom, pitch: CONFIG.pitch3d,
+    bearing: map.getBearing() || -20, duration: 2200, essential: true,
+    offset: [0, Math.round(map.getContainer().clientHeight * 0.28)],   // ピンを画面下寄りにして上にポップアップを出す
+  });
+  map.once("moveend", () => { if (!m.marker.getPopup().isOpen()) m.marker.togglePopup(); });
+}
+
+function showAll() {
+  markers.forEach(m => m.marker.getPopup().isOpen() && m.marker.togglePopup());
+  map.fitBounds(bounds, { padding: 50, pitch: 0, bearing: 0, duration: 1200 });
+}
+
+/* ===== 3D切り替え ===== */
+let is3d = false;
+const btn3d = document.getElementById("btn3d");
+const syncBtn = () => btn3d.setAttribute("aria-pressed", String(is3d));
+btn3d.addEventListener("click", () => {
+  is3d = !is3d; syncBtn();
+  const z = map.getZoom();
+  map.easeTo({ pitch: is3d ? CONFIG.pitch3d : 0, bearing: is3d ? map.getBearing() : 0,
+               zoom: is3d && z < 15.5 ? 16 : z, duration: 1000 });
+});
+map.on("pitchend", () => { is3d = map.getPitch() > 5; syncBtn(); });
+document.getElementById("btnAll").addEventListener("click", showAll);
+
+/* ===== 一覧 ===== */
+function renderList() {
+  document.getElementById("count").textContent = `全${gardens.length}か所`;
+  const byMuni = {};
+  gardens.forEach(g => (byMuni[g.municipality || "その他"] ??= []).push(g));
+  const order = [...CONFIG.muniOrder, ...Object.keys(byMuni).filter(k => !CONFIG.muniOrder.includes(k))];
+  document.getElementById("list").innerHTML = order.filter(k => byMuni[k]).map(k => `
+    <section class="group"><h2>${esc(k)}</h2><ul>
+      ${byMuni[k].map(g => `<li><button type="button" data-no="${g.no}">
+        <span class="num" style="--c:${color(g.year)}">${g.no}</span>
+        <span><span class="gname">${esc(g.name || `第${g.no}号`)}</span>
+        <span class="garea">${esc(g.area)}</span></span></button></li>`).join("")}
+    </ul></section>`).join("");
+}
+document.getElementById("list").addEventListener("click", e => {
+  const b = e.target.closest("button[data-no]");
+  if (b) focusGarden(Number(b.dataset.no));
+});
+
+const app = document.getElementById("app");
+const toggle = document.getElementById("toggle");
+function closeList() {
+  app.classList.remove("list-open");
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.textContent = "一覧を見る";
+}
+toggle.addEventListener("click", () => {
+  const open = app.classList.toggle("list-open");
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.textContent = open ? "地図に戻る" : "一覧を見る";
+});
+
+/* ===== 起動 ===== */
+(async () => {
+  const gj = await (await fetch(CONFIG.geojson)).json();
+  gardens = gj.features.map(f => ({
+    ...f.properties, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
+  })).sort((a, b) => a.no - b.no);
+
+  bounds = new maplibregl.LngLatBounds();
+  gardens.forEach(g => bounds.extend([g.lon, g.lat]));
+
+  const off = spreadOffsets(gardens);
+  gardens.forEach(g => {
+    const el = document.createElement("div");
+    el.className = "pin";
+    el.style.setProperty("--c", color(g.year));
+    el.title = `第${g.no}号 ${g.name || g.area}`;
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-label", el.title);
+    el.innerHTML = `<div class="head">${g.no}</div><div class="stem"></div><div class="foot"></div>`;
+    const dx = off.get(g.no) || 0;
+    const popup = new maplibregl.Popup({ anchor: "bottom", offset: [dx, -48], maxWidth: "260px", focusAfterOpen: false })
+      .setHTML(popupHtml(g))
+      .on("open", () => setActive(g.no))
+      .on("close", () => active === g.no && setActive(null));
+    const marker = new maplibregl.Marker({ element: el, anchor: "bottom", offset: [dx, 0] })
+      .setLngLat([g.lon, g.lat]).setPopup(popup).addTo(map);
+    markers.set(g.no, { marker, el });
+  });
+
+  renderList();
+
+  /* ?no=5 で特定のガーデンを開いた状態にできる（個別記事への埋め込み用） */
+  const q = Number(new URLSearchParams(location.search).get("no"));
+  if (q && markers.has(q)) {
+    map.jumpTo({ center: markers.get(q).marker.getLngLat(), zoom: CONFIG.focusZoom, pitch: CONFIG.pitch3d, bearing: -20 });
+    map.panBy([0, -Math.round(map.getContainer().clientHeight * 0.28)], { duration: 0 });
+    is3d = true; syncBtn();
+    map.once("idle", () => markers.get(q).marker.togglePopup());
+  } else {
+    map.fitBounds(bounds, { padding: 50, duration: 0 });
+    syncBtn();
+  }
+})();
+</script>
+</body>
+</html>
