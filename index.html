@@ -168,14 +168,14 @@
     <div class="mapbtns">
       <button id="btn3d" type="button" aria-pressed="true">3D</button>
       <button id="btnAll" type="button">全体を表示</button>
+      <button id="btnPhoto" type="button" aria-pressed="false">航空写真</button>
     </div>
     <button id="toggle" type="button" aria-controls="panel" aria-expanded="false">一覧を見る</button>
     <div id="editbar" aria-live="polite">
       <b>位置調整モード</b><br>
-      ピンをドラッグして正しい位置に動かしてください。終わったら「保存」を押します。
+      ピンをドラッグして正しい位置に動かしてください（左上の「航空写真」で写真に切り替えられます）。終わったら「保存」を押します。
       <div id="editstat"></div>
       <div class="row">
-        <button id="btnPhoto" type="button" aria-pressed="false">航空写真</button>
         <button id="btnUndo" type="button" disabled>動かした分を元に戻す</button>
         <button id="btnSave" type="button" class="primary" disabled>保存</button>
       </div>
@@ -223,12 +223,14 @@ const color = y => css(y >= 2026 ? "--c2026" : "--c2025");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const EDIT = new URLSearchParams(location.search).has("edit");   // ?edit で位置調整モード
+const EMBED = (() => { try { return window.self !== window.top; } catch { return true; } })();   // iframeで埋め込まれているか
 
 /* ===== 地図 ===== */
 const map = new maplibregl.Map({
   container: "map",
   style: CONFIG.style,
-  cooperativeGestures: !EDIT,          // ページのスクロールを邪魔しない（2本指／Ctrl＋ホイールで操作）
+  // 埋め込み時だけ、ページのスクロールを邪魔しないよう2本指／Ctrl＋ホイールで操作。単独で開いたときは1本指で動かせる
+  cooperativeGestures: EMBED && !EDIT,
   maxPitch: 75,
   minZoom: 7,
   locale: {
@@ -264,7 +266,7 @@ map.on("style.load", () => {
   }, firstSymbol);
   map.setLight({ anchor: "map", position: [1.4, 210, 35], intensity: 0.35 });
 
-  // 位置調整用の航空写真（国土地理院）。位置調整モードでだけ切り替えられる
+  // 航空写真（国土地理院）。「航空写真」ボタンで背景を切り替える
   map.addSource("photo", {
     type: "raster", tileSize: 256, maxzoom: 18,
     tiles: ["https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg"],
@@ -359,6 +361,14 @@ btn3d.addEventListener("click", () => {
 });
 map.on("pitchend", () => { is3d = map.getPitch() > 5; syncBtn(); });
 document.getElementById("btnAll").addEventListener("click", showAll);
+
+/* ===== 背景の切り替え（地図／航空写真） ===== */
+document.getElementById("btnPhoto").addEventListener("click", e => {
+  const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+  e.currentTarget.setAttribute("aria-pressed", String(on));
+  map.setLayoutProperty("photo", "visibility", on ? "visible" : "none");
+  map.setLayoutProperty("tofu", "visibility", on ? "none" : "visible");   // 写真の上に豆腐の建物を重ねない
+});
 
 /* ===== 一覧 ===== */
 function renderList() {
@@ -481,12 +491,6 @@ function positionsJson() {
 }
 
 if (EDIT) {
-  document.getElementById("btnPhoto").addEventListener("click", e => {
-    const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
-    e.currentTarget.setAttribute("aria-pressed", String(on));
-    map.setLayoutProperty("photo", "visibility", on ? "visible" : "none");
-    map.setLayoutProperty("tofu", "visibility", on ? "none" : "visible");   // 写真が建物に隠れないように
-  });
   document.getElementById("btnUndo").addEventListener("click", () => {
     moved.forEach((_, no) => {
       const m = markers.get(no);
