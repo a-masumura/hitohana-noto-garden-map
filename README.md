@@ -15,6 +15,8 @@
 | `positions.json` | 位置の微修正（下の「位置の微修正」）。`gardens.geojson` の位置より優先 |
 | `images/` | ガーデンの写真（変換時に公式サイトからダウンロード） |
 | `tools/kmz_to_geojson.py` | データ作成スクリプト（Python 3.9以降、追加インストール不要） |
+| `tools/download_images.py` | 公式サイト上の写真を `images/` に保存するスクリプト |
+| `.github/workflows/download-images.yml` | 上のスクリプトを GitHub 上で実行する（手動実行のみ） |
 
 ## 3D表示
 
@@ -60,6 +62,13 @@ python3 tools/kmz_to_geojson.py 書き出したファイル.kmz
 
 開設年は「第14号まで2025年、以降2026年」としています。2027年分が出たら `opened_year` を直してください。
 記事の文章や写真だけを直したときも、同じコマンドを実行してアップロードし直せば地図に反映されます。
+
+## 写真の保存
+
+`gardens.geojson` の写真が公式サイト上のURLになっているときは、次のどちらかで `images/` に保存できます。
+
+- GitHub の Actions タブ →「写真をダウンロード」→「Run workflow」（数十秒で終わり、自動でコミットされる）
+- 手元で `python3 tools/download_images.py` を実行して commit・push
 
 ## 位置の微修正
 
