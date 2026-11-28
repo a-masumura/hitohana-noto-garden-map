@@ -56,18 +56,41 @@ python3 tools/kmz_to_geojson.py 書き出したファイル.kmz
 開設年は「第14号まで2025年、以降2026年」としています。2027年分が出たら `opened_year` を直してください。
 記事の文章や写真だけを直したときも、同じコマンドを実行してアップロードし直せば地図に反映されます。
 
-## 設置
+## 公開（GitHub Pages）
 
-1. `index.html`、`gardens.geojson`、`images/` を同じフォルダにアップロードする
-   （例：`https://map.masumura-lab.jp/hitori-hitohana/`）。
-2. WordPress のページに「カスタムHTML」ブロックを置き、次を貼る。
+このリポジトリの `main` ブランチをそのまま GitHub Pages で公開します。
+
+1. GitHub のリポジトリで Settings → Pages を開く。
+2. Source を「Deploy from a branch」、Branch を `main` ／ `/ (root)` にして保存。
+3. 数分後、`https://a-masumura.github.io/<リポジトリ名>/` で地図が表示される。
+
+> 非公開（private）リポジトリで Pages を使うには、GitHub Pro などの有料プラン（教員向けの GitHub Education 特典でも可）が必要です。
+> リポジトリが非公開でも、Pages で公開した地図ページ自体は誰でも見られます。
+
+## WordPress への埋め込み
+
+ページに「カスタムHTML」ブロックを置き、次を貼ります。
 
 ```html
-<iframe src="https://map.masumura-lab.jp/hitori-hitohana/"
+<iframe src="https://a-masumura.github.io/<リポジトリ名>/"
         title="一人一花 in 能登半島 ガーデンマップ"
         style="width:100%; height:620px; border:0; border-radius:8px;"
         loading="lazy"></iframe>
 ```
 
-- 個別のガーデン記事に、そのガーデンを開いた状態で埋め込むときは `?no=5` のように号数を付けます。
+- 個別のガーデン記事に、そのガーデンを開いた状態で埋め込むときは、URLの末尾に `?no=5` のように号数を付けます。
 - 「詳しく見る」は iframe の外側（親ページ）で記事を開きます。
+
+## 更新のしかた
+
+1. 上の「データの作成・更新」でスクリプトを実行する（`gardens.geojson` と `images/` が更新される）。
+2. 変更をコミットして push する。
+
+```bash
+git add gardens.geojson images
+git commit -m "ガーデン情報を更新"
+git push
+```
+
+push すると数分で GitHub Pages の地図に反映されます。
+スタッフ用マイマップの KMZ は `.gitignore` でリポジトリに入らないようにしています（駐車場・候補地などを含むため）。
