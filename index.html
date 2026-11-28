@@ -105,6 +105,37 @@
     background: var(--ink); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.3); cursor: pointer;
   }
 
+  /* ---- 位置調整モード（?edit） ---- */
+  #editbar {
+    display: none; position: absolute; z-index: 4; left: 10px; right: 60px; top: 52px; max-width: 420px;
+    background: #fff; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.6;
+    box-shadow: 0 2px 10px rgba(0,0,0,.2);
+  }
+  .editing #editbar { display: block; }
+  #editbar b { font-size: 13px; }
+  #editbar .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  #editbar button, #savebox button, #savebox a {
+    border: 0; border-radius: 6px; padding: 6px 10px; font: 600 12px/1.2 inherit; font-family: inherit;
+    background: #f1ece5; color: var(--ink); cursor: pointer; text-decoration: none;
+  }
+  #editbar button.primary, #savebox .primary { background: var(--c2026); color: #fff; }
+  #editbar button:disabled { opacity: .4; cursor: default; }
+  .editing .pin { cursor: grab; }
+  .pin.moved .head { outline: 3px dashed #222; outline-offset: 2px; }
+  .pin.fixed .head::after {
+    content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    background: #222; border: 1.5px solid #fff; transform: translate(11px, -11px);
+  }
+  #savebox {
+    position: absolute; z-index: 10; inset: 0; background: rgba(0,0,0,.35);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  #savebox.open { display: flex; }
+  #savebox .card { background: #fff; border-radius: 12px; padding: 16px; width: min(520px, 100%); font-size: 13px; line-height: 1.7; }
+  #savebox ol { margin: 6px 0 10px; padding-left: 1.3em; }
+  #savebox textarea { width: 100%; height: 180px; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+  #savebox .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+
   @media (max-width: 720px) {
     #app { display: block; position: relative; }
     #mapwrap { height: 100%; }
@@ -139,6 +170,32 @@
       <button id="btnAll" type="button">全体を表示</button>
     </div>
     <button id="toggle" type="button" aria-controls="panel" aria-expanded="false">一覧を見る</button>
+    <div id="editbar" aria-live="polite">
+      <b>位置調整モード</b><br>
+      ピンをドラッグして正しい位置に動かしてください。終わったら「保存」を押します。
+      <div id="editstat"></div>
+      <div class="row">
+        <button id="btnPhoto" type="button" aria-pressed="false">航空写真</button>
+        <button id="btnUndo" type="button" disabled>動かした分を元に戻す</button>
+        <button id="btnSave" type="button" class="primary" disabled>保存</button>
+      </div>
+    </div>
+  </div>
+  <div id="savebox" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+    <div class="card">
+      <b id="saveTitle">位置の修正を保存する</b>
+      <ol>
+        <li>下の「コピー」を押す</li>
+        <li>「GitHubで開く」を押し、編集画面の中身を全部消してから貼り付ける</li>
+        <li>「Commit changes…」を押して保存（数分で公開中の地図に反映されます）</li>
+      </ol>
+      <textarea id="saveText" readonly></textarea>
+      <div class="row">
+        <button id="btnClose" type="button">閉じる</button>
+        <button id="btnCopy" type="button">コピー</button>
+        <a id="lnkGithub" class="primary" target="_blank" rel="noopener">GitHubで開く</a>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -147,6 +204,10 @@
 /* ===== 設定 ===== */
 const CONFIG = {
   geojson: "gardens.geojson",          // 位置・名称・紹介文・写真・記事リンク
+  positions: "positions.json",         // 位置の微修正（号数 → [経度, 緯度]）。gardens.geojson の位置より優先
+  repo: "a-masumura/hitohana-noto-garden-map",
+  // 最初に表示する範囲（七尾湾周辺）と視点
+  initialView: { bounds: [[136.80, 36.99], [137.10, 37.21]], pitch: 50, bearing: -10 },
   muniOrder: ["七尾市", "輪島市", "珠洲市", "穴水町", "志賀町", "能登町", "氷見市"],
   nearMeters: 120,                     // これより近いピンは少しずらして両方見えるようにする
   focusZoom: 17.2,                     // ガーデンを選んだときのズーム
@@ -161,11 +222,13 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 const color = y => css(y >= 2026 ? "--c2026" : "--c2025");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+const EDIT = new URLSearchParams(location.search).has("edit");   // ?edit で位置調整モード
+
 /* ===== 地図 ===== */
 const map = new maplibregl.Map({
   container: "map",
   style: CONFIG.style,
-  cooperativeGestures: true,           // ページのスクロールを邪魔しない（2本指／Ctrl＋ホイールで操作）
+  cooperativeGestures: !EDIT,          // ページのスクロールを邪魔しない（2本指／Ctrl＋ホイールで操作）
   maxPitch: 75,
   minZoom: 7,
   locale: {
@@ -200,12 +263,23 @@ map.on("style.load", () => {
     },
   }, firstSymbol);
   map.setLight({ anchor: "map", position: [1.4, 210, 35], intensity: 0.35 });
+
+  // 位置調整用の航空写真（国土地理院）。位置調整モードでだけ切り替えられる
+  map.addSource("photo", {
+    type: "raster", tileSize: 256, maxzoom: 18,
+    tiles: ["https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg"],
+    attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>',
+  });
+  map.addLayer({ id: "photo", type: "raster", source: "photo", layout: { visibility: "none" } }, "tofu");
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
 map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
 
 const markers = new Map();   // no -> { marker, el }
 let gardens = [], bounds, active = null;
+let fixedPos = {};                 // positions.json の中身
+const moved = new Map();           // 今回動かしたピン：号数 → [経度, 緯度]
+const round7 = v => Math.round(v * 1e7) / 1e7;
 
 /* 近接するピンに画面上のずらし量を割り当てる */
 function spreadOffsets(list) {
@@ -248,17 +322,28 @@ function focusGarden(no) {
   const m = markers.get(no);
   if (!m) return;
   closeList();
+  if (EDIT) {   // 位置調整中は真上から見る（ドラッグしやすいように）
+    map.flyTo({ center: m.marker.getLngLat(), zoom: 18, pitch: 0, bearing: 0, duration: 1500, essential: true });
+    return;
+  }
   is3d = true; syncBtn();
   map.flyTo({
     center: m.marker.getLngLat(), zoom: CONFIG.focusZoom, pitch: CONFIG.pitch3d,
     bearing: map.getBearing() || -20, duration: 2200, essential: true,
     offset: [0, Math.round(map.getContainer().clientHeight * 0.28)],   // ピンを画面下寄りにして上にポップアップを出す
   });
-  map.once("moveend", () => { if (!m.marker.getPopup().isOpen()) m.marker.togglePopup(); });
+  map.once("moveend", () => { const pp = m.marker.getPopup(); if (pp && !pp.isOpen()) m.marker.togglePopup(); });
+}
+
+function showInitial(duration = 0) {
+  const v = CONFIG.initialView;
+  const cam = map.cameraForBounds(v.bounds, { padding: 20 });
+  map.easeTo({ center: cam.center, zoom: cam.zoom + 0.3, pitch: v.pitch, bearing: v.bearing, duration });
+  is3d = v.pitch > 5; syncBtn();
 }
 
 function showAll() {
-  markers.forEach(m => m.marker.getPopup().isOpen() && m.marker.togglePopup());
+  markers.forEach(m => m.marker.getPopup()?.isOpen() && m.marker.togglePopup());
   map.fitBounds(bounds, { padding: 50, pitch: 0, bearing: 0, duration: 1200 });
 }
 
@@ -314,10 +399,22 @@ toggle.addEventListener("click", () => {
     ...f.properties, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
   })).sort((a, b) => a.no - b.no);
 
+  // 位置の微修正（positions.json）を反映
+  try {
+    const res = await fetch(CONFIG.positions, { cache: "no-cache" });
+    if (res.ok) {
+      fixedPos = await res.json();
+      gardens.forEach(g => {
+        const p = fixedPos[String(g.no)];
+        if (Array.isArray(p)) { g.lon = p[0]; g.lat = p[1]; g.fixed = true; }
+      });
+    }
+  } catch (e) { /* positions.json が無くても動く */ }
+
   bounds = new maplibregl.LngLatBounds();
   gardens.forEach(g => bounds.extend([g.lon, g.lat]));
 
-  const off = spreadOffsets(gardens);
+  const off = EDIT ? new Map() : spreadOffsets(gardens);   // 位置調整中はずらさない
   gardens.forEach(g => {
     const el = document.createElement("div");
     el.className = "pin";
@@ -331,25 +428,89 @@ toggle.addEventListener("click", () => {
       .setHTML(popupHtml(g))
       .on("open", () => setActive(g.no))
       .on("close", () => active === g.no && setActive(null));
-    const marker = new maplibregl.Marker({ element: el, anchor: "bottom", offset: [dx, 0] })
-      .setLngLat([g.lon, g.lat]).setPopup(popup).addTo(map);
-    markers.set(g.no, { marker, el });
+    const marker = new maplibregl.Marker({ element: el, anchor: "bottom", offset: [dx, 0], draggable: EDIT })
+      .setLngLat([g.lon, g.lat]).addTo(map);
+    if (!EDIT) marker.setPopup(popup);
+    if (g.fixed) el.classList.add("fixed");
+    if (EDIT) marker.on("dragend", () => {
+      const p = marker.getLngLat();
+      moved.set(g.no, [round7(p.lng), round7(p.lat)]);
+      el.classList.add("moved");
+      updateEditBar();
+    });
+    markers.set(g.no, { marker, el, g });
   });
 
   renderList();
 
   /* ?no=5 で特定のガーデンを開いた状態にできる（個別記事への埋め込み用） */
   const q = Number(new URLSearchParams(location.search).get("no"));
-  if (q && markers.has(q)) {
+  if (q && markers.has(q) && !EDIT) {
     map.jumpTo({ center: markers.get(q).marker.getLngLat(), zoom: CONFIG.focusZoom, pitch: CONFIG.pitch3d, bearing: -20 });
     map.panBy([0, -Math.round(map.getContainer().clientHeight * 0.28)], { duration: 0 });
     is3d = true; syncBtn();
     map.once("idle", () => markers.get(q).marker.togglePopup());
   } else {
-    map.fitBounds(bounds, { padding: 50, duration: 0 });
-    syncBtn();
+    showInitial();
   }
+  if (EDIT) startEdit();
 })();
+
+/* ===== 位置調整モード ===== */
+
+function startEdit() {
+  app.classList.add("editing");
+  document.title = "【位置調整】" + document.title;
+  updateEditBar();
+}
+
+function updateEditBar() {
+  const n = moved.size;
+  document.getElementById("editstat").textContent =
+    n ? `動かしたガーデン：${[...moved.keys()].sort((a, b) => a - b).map(no => `第${no}号`).join("、")}` : "";
+  document.getElementById("btnUndo").disabled = !n;
+  document.getElementById("btnSave").disabled = !n;
+}
+
+function positionsJson() {
+  const all = { ...fixedPos };
+  moved.forEach((p, no) => { all[String(no)] = p; });
+  const keys = Object.keys(all).filter(k => /^\d+$/.test(k)).sort((a, b) => a - b);
+  // 1行に1ガーデンずつ書く（GitHubで差分が見やすいように）
+  return "{\n" + keys.map(k => `  "${k}": [${all[k][0]}, ${all[k][1]}]`).join(",\n") + "\n}\n";
+}
+
+if (EDIT) {
+  document.getElementById("btnPhoto").addEventListener("click", e => {
+    const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+    e.currentTarget.setAttribute("aria-pressed", String(on));
+    map.setLayoutProperty("photo", "visibility", on ? "visible" : "none");
+    map.setLayoutProperty("tofu", "visibility", on ? "none" : "visible");   // 写真が建物に隠れないように
+  });
+  document.getElementById("btnUndo").addEventListener("click", () => {
+    moved.forEach((_, no) => {
+      const m = markers.get(no);
+      m.marker.setLngLat([m.g.lon, m.g.lat]);
+      m.el.classList.remove("moved");
+    });
+    moved.clear();
+    updateEditBar();
+  });
+  const box = document.getElementById("savebox");
+  document.getElementById("btnSave").addEventListener("click", () => {
+    document.getElementById("saveText").value = positionsJson();
+    document.getElementById("lnkGithub").href = `https://github.com/${CONFIG.repo}/edit/main/${CONFIG.positions}`;
+    box.classList.add("open");
+  });
+  document.getElementById("btnClose").addEventListener("click", () => box.classList.remove("open"));
+  document.getElementById("btnCopy").addEventListener("click", async e => {
+    const ta = document.getElementById("saveText");
+    try { await navigator.clipboard.writeText(ta.value); }
+    catch { ta.select(); document.execCommand("copy"); }
+    e.currentTarget.textContent = "コピーしました";
+  });
+  window.addEventListener("beforeunload", ev => { if (moved.size) { ev.preventDefault(); ev.returnValue = ""; } });
+}
 </script>
 </body>
 </html>
