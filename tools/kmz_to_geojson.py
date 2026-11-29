@@ -55,7 +55,7 @@ def opened_year(no: int) -> int:
 
 
 NO_RE = re.compile(r"第\s*(\d+)\s*号")
-UA = {"User-Agent": "Mozilla/5.0 (compatible; hitohana-map-builder/1.0; +https://github.com/a-masumura/hitohana-noto-garden-map)"}
+UA = {"User-Agent": "Mozilla/5.0 (compatible; hitohana-map-builder/1.0; +https://github.com/a-masumura/hitori-hitohana-noto-garden-map)"}
 
 
 # ---------- KMZ ----------

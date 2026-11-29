@@ -2,7 +2,7 @@
 
 「一人一花 in 能登半島」のガーデンの位置を示す3D地図です。公式サイト（https://hitori-hitohana-noto.com/ ）に埋め込んで使います。
 
-- 地図：https://a-masumura.github.io/hitohana-noto-garden-map/
+- 地図：https://a-masumura.github.io/hitori-hitohana-noto-garden-map/
 
 公式サイト（WordPress）にiframeで埋め込むガーデン位置マップです。
 
@@ -76,7 +76,7 @@ python3 tools/kmz_to_geojson.py 書き出したファイル.kmz
 
 ピンの位置は、ブラウザの「位置調整モード」で直せます（スマホでも可）。
 
-1. `https://a-masumura.github.io/hitohana-noto-garden-map/?edit` を開く。
+1. `https://a-masumura.github.io/hitori-hitohana-noto-garden-map/?edit` を開く。
 2. 一覧からガーデンを選ぶと真上から拡大される。左上の「航空写真」で写真に切り替えると合わせやすい。
 3. ピンをドラッグして正しい位置に動かす（複数まとめて動かしてよい）。破線の輪が付いたピンが今回動かしたもの。
 4. 「保存」→「コピー」→「GitHubで開く」。GitHub の編集画面で中身を全部消して貼り付け、「Commit changes…」で保存する。
@@ -99,7 +99,7 @@ python3 tools/kmz_to_geojson.py 書き出したファイル.kmz
 
 1. GitHub のリポジトリで Settings → Pages を開く。
 2. Source を「Deploy from a branch」、Branch を `main` ／ `/ (root)` にして保存。
-3. 数分後、`https://a-masumura.github.io/<リポジトリ名>/` で地図が表示される。
+3. 数分後、`https://a-masumura.github.io/hitori-hitohana-noto-garden-map/` で地図が表示される。
 
 > 非公開（private）リポジトリで Pages を使うには、GitHub Pro などの有料プラン（教員向けの GitHub Education 特典でも可）が必要です。
 > リポジトリが非公開でも、Pages で公開した地図ページ自体は誰でも見られます。
@@ -109,7 +109,7 @@ python3 tools/kmz_to_geojson.py 書き出したファイル.kmz
 ページに「カスタムHTML」ブロックを置き、次を貼ります。
 
 ```html
-<iframe src="https://a-masumura.github.io/<リポジトリ名>/"
+<iframe src="https://a-masumura.github.io/hitori-hitohana-noto-garden-map/"
         title="一人一花 in 能登半島 ガーデンマップ"
         style="width:100%; height:620px; border:0; border-radius:8px;"
         loading="lazy"></iframe>

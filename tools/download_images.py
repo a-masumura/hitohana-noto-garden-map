@@ -16,7 +16,7 @@ from urllib.parse import urlparse, unquote
 GEOJSON = Path("gardens.geojson")
 IMG_DIR = Path("images")
 UA = {"User-Agent": "Mozilla/5.0 (compatible; hitohana-map-builder/1.0; "
-                    "+https://github.com/a-masumura/hitohana-noto-garden-map)"}
+                    "+https://github.com/a-masumura/hitori-hitohana-noto-garden-map)"}
 
 
 def main() -> None:
