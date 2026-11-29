@@ -232,6 +232,7 @@ const map = new maplibregl.Map({
   // 埋め込み時だけ、ページのスクロールを邪魔しないよう2本指／Ctrl＋ホイールで操作。単独で開いたときは1本指で動かせる
   cooperativeGestures: EMBED && !EDIT,
   maxPitch: 75,
+  attributionControl: false,           // 出典は下で「i」ボタン式（最初は閉じた状態）で追加
   minZoom: 7,
   locale: {
     "CooperativeGesturesHandler.WindowsHelpText": "Ctrl＋スクロールで地図を拡大・縮小",
@@ -276,6 +277,18 @@ map.on("style.load", () => {
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
 map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+
+// 出典（右下）：最初は閉じておき、「i」を押すと開く
+const attrib = new maplibregl.AttributionControl({ compact: true });
+map.addControl(attrib, "bottom-right");
+const collapseAttrib = () => {
+  const el = attrib._container;
+  if (!el) return;
+  el.classList.remove("maplibregl-compact-show");
+  el.removeAttribute("open");
+};
+map.once("load", collapseAttrib);
+map.once("idle", collapseAttrib);
 
 const markers = new Map();   // no -> { marker, el }
 let gardens = [], bounds, active = null;
