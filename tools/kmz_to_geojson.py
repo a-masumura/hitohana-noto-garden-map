@@ -1,26 +1,31 @@
 #!/usr/bin/env python3
-"""スタッフ用GoogleマイマップのKMZと公式サイトの「ガーデンのご紹介」記事から、
-公開用のガーデンマップデータ（GeoJSON）を作る。
+"""スタッフ用GoogleマイマップのKMZから新しいガーデンを見つけて gardens.geojson に追加し、
+名称・紹介文・写真・記事リンクを公式サイトの「ガーデンのご紹介」記事で補う。
 
 使い方（リポジトリのフォルダで実行）:
-    python3 tools/kmz_to_geojson.py 書き出したファイル.kmz   … 位置もKMZから作り直す
-    python3 tools/kmz_to_geojson.py                          … 位置は今の gardens.geojson のまま、
-                                                               公式サイトの情報と写真だけ更新する
+    python3 tools/kmz_to_geojson.py 書き出したファイル.kmz
+        … KMZにあって gardens.geojson にまだ無い号だけを追加する（既存のガーデンは一切変更しない）
+    python3 tools/kmz_to_geojson.py --refresh
+        … 既存の全ガーデンの名称・紹介文・写真・記事リンクを公式サイトの内容で更新する
+          （位置・地区名・市町・開設年は変えない）
 
-    出力: gardens.geojson（位置・名称・紹介文・写真・記事リンク）
-          images/garden-NN.jpg など（記事のアイキャッチ画像をダウンロードしたもの）
+    出力: gardens.geojson、images/garden-NN.jpg など（記事のアイキャッチ画像）
 
 オプション:
-    --out PATH         出力先（既定: gardens.geojson）
-    --no-wp            公式サイトから取得しない（位置だけ更新）
+    --out PATH         gardens.geojson の場所（既定: gardens.geojson）
     --no-images        画像をダウンロードせず、公式サイト上の画像URLをそのまま記録する
     --wp-base URL      公式サイトのURL（既定: https://hitori-hitohana-noto.com）
     --category ID      「ガーデンのご紹介」カテゴリID（既定: 8）
 
-抽出ルール:
-    KMZのうち名前が「第◯号」で始まる地点だけを残す（駐車場・候補地・ホームセンター・宿は除外）。
-    公式サイトの記事とは、記事タイトルの「第◯号」で結び付ける。
-    市町名は下の MUNICIPALITY に号数で登録する。未登録の号は警告を出す。
+追加するガーデンの各項目:
+    位置      … KMZの地点（名前が「第◯号」で始まるものだけ。駐車場・候補地などは無視）
+    名称      … 記事タイトルの「第◯号：」より後ろ（「（志賀町草木）」のような地名だけなら空）
+    紹介文    … 記事の抜粋の最初の2文
+    地区名    … 紹介文の「◯◯市△△町」から取った町名。取れなければKMZの名前
+    市町      … MUNICIPALITY の登録、なければ紹介文の市町名
+    開設年    … 記事の公開年
+    追加後に地区名などを手で直しても、次に実行したときに上書きされることはありません。
+    位置の微修正は positions.json で行います。
 
 標準ライブラリだけで動きます（追加インストール不要）。
 """
@@ -157,6 +162,7 @@ def fetch_wp(base: str, category: int) -> dict[int, dict]:
             "text": html_to_text(p.get("excerpt", {}).get("rendered", "")),
             "link": p.get("link", ""),
             "image": img,
+            "date": p.get("date", ""),
         }
     return out
 
@@ -175,67 +181,121 @@ def warn(msg: str) -> None:
     print(f"警告: {msg}", file=sys.stderr)
 
 
+# ---------- 新しいガーデンの補完 ----------
+MUNI_RE = re.compile(r"(七尾市|輪島市|珠洲市|氷見市|羽咋市|かほく市|志賀町|穴水町|能登町|中能登町|宝達志水町)")
+
+
+def first_sentences(text: str, n: int = 2) -> str:
+    parts = re.findall(r"[^。！？]*[。！？]", text)
+    return "".join(parts[:n]).strip() or text
+
+
+def guess_muni(text: str) -> str:
+    m = MUNI_RE.search(text)
+    return m.group(1) if m else ""
+
+
+def guess_area(text: str, muni: str) -> str:
+    """「七尾市田鶴浜町の…」→「田鶴浜町」"""
+    if not muni:
+        return ""
+    m = re.search(re.escape(muni) + r"([^\s、。,，の（(「]{1,8}?[町村])", text)
+    return m.group(1) if m else ""
+
+
+def save_image(url: str, no: int, img_dir: Path, enabled: bool) -> str:
+    if not url or not enabled:
+        return url
+    img_dir.mkdir(parents=True, exist_ok=True)
+    ext = Path(urlparse(url).path).suffix.lower() or ".jpg"
+    dest = img_dir / f"garden-{no:02d}{ext}"
+    return f"images/{dest.name}" if download(url, dest) else url
+
+
 # ---------- main ----------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("kmz", nargs="?", help="マイマップから書き出したKMZ（省略すると今の gardens.geojson の位置を使う）")
+    ap.add_argument("kmz", nargs="?", help="マイマップから書き出したKMZ（新しいガーデンを追加する）")
+    ap.add_argument("--refresh", action="store_true", help="既存ガーデンの名称・紹介文・写真・記事リンクを公式サイトで更新")
     ap.add_argument("--out", default="gardens.geojson")
-    ap.add_argument("--no-wp", action="store_true")
     ap.add_argument("--no-images", action="store_true")
     ap.add_argument("--wp-base", default="https://hitori-hitohana-noto.com")
     ap.add_argument("--category", type=int, default=8)
     a = ap.parse_args()
+    if not a.kmz and not a.refresh:
+        ap.error("KMZファイルを指定するか、--refresh を付けてください")
 
     out_path = Path(a.out)
-    gardens = read_kmz(a.kmz) if a.kmz else read_geojson(out_path)
+    img_dir = out_path.parent / "images"
+    gj = json.loads(out_path.read_text(encoding="utf-8"))
+    features = gj["features"]
+    existing = {int(f["properties"]["no"]) for f in features}
+
+    new = []
+    if a.kmz:
+        kmz = read_kmz(a.kmz)
+        new = [g for g in kmz if g["no"] not in existing]
+        for no in sorted(existing - {g["no"] for g in kmz}):
+            warn(f"第{no}号はKMZにありません（地図からは消さずに残します。消すときは gardens.geojson から手で削除）")
+        if not new:
+            print("新しいガーデンはありませんでした")
 
     wp = {}
-    if not a.no_wp:
+    if new or a.refresh:
         wp = fetch_wp(a.wp_base.rstrip("/"), a.category)
         print(f"公式サイトから{len(wp)}件の記事を取得しました")
         if not wp:
             sys.exit("エラー: 公式サイトから記事を1件も取得できませんでした。gardens.geojson は更新しません")
-        for no in sorted(set(wp) - {g['no'] for g in gardens}):
-            warn(f"第{no}号の記事はありますが、KMZに地点がありません（地図には載りません）")
 
-    img_dir = out_path.parent / "images"
-    features = []
-    for g in gardens:
+    # 既存ガーデンの更新（--refresh のときだけ。位置・地区名・市町・開設年は変えない）
+    if a.refresh:
+        for f in features:
+            p = f["properties"]
+            info = wp.get(int(p["no"]))
+            if not info:
+                warn(f"第{p['no']}号の紹介記事が公式サイトに見つかりません（そのままにします）")
+                continue
+            p["name"] = info["name"]
+            p["text"] = first_sentences(info["text"])
+            p["link"] = info["link"]
+            p["image"] = save_image(info["image"], int(p["no"]), img_dir, not a.no_images)
+        print(f"既存の{len(features)}件を公式サイトの内容で更新しました")
+
+    # 新しいガーデンの追加
+    for g in new:
         no = g["no"]
-        muni = MUNICIPALITY.get(no, "")
-        if not muni:
-            warn(f"第{no}号の市町が未登録です（MUNICIPALITY に追記してください）")
         info = wp.get(no, {})
-        if not a.no_wp and not info:
-            warn(f"第{no}号の紹介記事が公式サイトに見つかりません")
-
-        image = info.get("image", "")
-        if image and not a.no_images:
-            img_dir.mkdir(parents=True, exist_ok=True)
-            ext = Path(urlparse(image).path).suffix.lower() or ".jpg"
-            dest = img_dir / f"garden-{no:02d}{ext}"
-            if download(image, dest):
-                image = f"images/{dest.name}"
-
+        if not info:
+            warn(f"第{no}号の紹介記事が公式サイトにまだありません（位置だけ追加します。記事公開後に --refresh で補えます）")
+        text = first_sentences(info.get("text", ""))
+        muni = MUNICIPALITY.get(no) or guess_muni(text)
+        area = guess_area(text, muni) or g["area"]
+        year = int(info["date"][:4]) if info.get("date") else opened_year(no)
+        if not muni:
+            warn(f"第{no}号の市町が分かりません（gardens.geojson の municipality を手で入れてください）")
         features.append({
             "type": "Feature",
             "geometry": {"type": "Point", "coordinates": [round(g["lon"], 7), round(g["lat"], 7)]},
             "properties": {
                 "no": no,
                 "name": info.get("name", ""),
-                "area": g["area"],
+                "area": area,
                 "municipality": muni,
-                "year": opened_year(no),
-                "text": info.get("text", ""),
-                "image": image,
+                "year": year,
+                "text": text,
+                "image": save_image(info.get("image", ""), no, img_dir, not a.no_images),
                 "link": info.get("link", ""),
             },
         })
+        print(f"第{no}号を追加しました：{info.get('name') or '(名称なし)'}／{muni} {area}／{year}年")
 
-    out_path.write_text(
-        json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, indent=1),
-        encoding="utf-8")
-    print(f"{len(features)}件を書き出しました: {out_path}")
+    for no in sorted(set(wp) - existing - {g["no"] for g in new}):
+        warn(f"第{no}号の記事はありますが、地点がありません（マイマップに追加してKMZを書き出してください）")
+
+    if new or a.refresh:
+        features.sort(key=lambda f: int(f["properties"]["no"]))
+        out_path.write_text(json.dumps(gj, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"{out_path} を更新しました（全{len(features)}件）")
 
 
 if __name__ == "__main__":
